@@ -2,9 +2,19 @@ package com.simple_cabinet_medical.Backend.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.springframework.data.rest.core.annotation.RestResource;
 
 @Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class ClientConfig {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,144 +61,11 @@ public class ClientConfig {
     @Column(columnDefinition = "TEXT")
     private String headerConfigJson;
 
-    public ClientConfig() {
-    }
+    @Min(0)
+    @Max(10)
+    @Column(nullable = false)
+    private int chatGptNbConsultations = 3;
 
-    public ClientConfig(Long idClientConfig, Client client, String heureDebutTravail, String heureFinTravail, int dureeRendezVous, boolean useDefaultMedicament, boolean useDefaultForms, boolean useDefaultDuree, boolean useDefaultPosologie, boolean useDefaultMotifs, boolean useDefaultConduit, boolean useDefaultParClinique, boolean useDefaultOptionPatClinique, String htmlContent, String headerConfigJson) {
-        this.idClientConfig = idClientConfig;
-        this.client = client;
-        this.heureDebutTravail = heureDebutTravail;
-        this.heureFinTravail = heureFinTravail;
-        this.dureeRendezVous = dureeRendezVous;
-        this.useDefaultMedicament = useDefaultMedicament;
-        this.useDefaultForms = useDefaultForms;
-        this.useDefaultDuree = useDefaultDuree;
-        this.useDefaultPosologie = useDefaultPosologie;
-        this.useDefaultMotifs = useDefaultMotifs;
-        this.useDefaultConduit = useDefaultConduit;
-        this.useDefaultParClinique = useDefaultParClinique;
-        this.useDefaultOptionPatClinique = useDefaultOptionPatClinique;
-        this.htmlContent = htmlContent;
-        this.headerConfigJson = headerConfigJson;
-    }
-
-    public Long getIdClientConfig() {
-        return idClientConfig;
-    }
-
-    public void setIdClientConfig(Long idClientConfig) {
-        this.idClientConfig = idClientConfig;
-    }
-
-    public Client getClient() {
-        return client;
-    }
-
-    public void setClient(Client client) {
-        this.client = client;
-    }
-
-    public String getHeureDebutTravail() {
-        return heureDebutTravail;
-    }
-
-    public void setHeureDebutTravail(String heureDebutTravail) {
-        this.heureDebutTravail = heureDebutTravail;
-    }
-
-    public String getHeureFinTravail() {
-        return heureFinTravail;
-    }
-
-    public void setHeureFinTravail(String heureFinTravail) {
-        this.heureFinTravail = heureFinTravail;
-    }
-
-    public int getDureeRendezVous() {
-        return dureeRendezVous;
-    }
-
-    public void setDureeRendezVous(int dureeRendezVous) {
-        this.dureeRendezVous = dureeRendezVous;
-    }
-
-    public boolean isUseDefaultMedicament() {
-        return useDefaultMedicament;
-    }
-
-    public void setUseDefaultMedicament(boolean useDefaultMedicament) {
-        this.useDefaultMedicament = useDefaultMedicament;
-    }
-
-    public boolean isUseDefaultForms() {
-        return useDefaultForms;
-    }
-
-    public void setUseDefaultForms(boolean useDefaultForms) {
-        this.useDefaultForms = useDefaultForms;
-    }
-
-    public boolean isUseDefaultDuree() {
-        return useDefaultDuree;
-    }
-
-    public void setUseDefaultDuree(boolean useDefaultDuree) {
-        this.useDefaultDuree = useDefaultDuree;
-    }
-
-    public boolean isUseDefaultPosologie() {
-        return useDefaultPosologie;
-    }
-
-    public void setUseDefaultPosologie(boolean useDefaultPosologie) {
-        this.useDefaultPosologie = useDefaultPosologie;
-    }
-
-    public boolean isUseDefaultMotifs() {
-        return useDefaultMotifs;
-    }
-
-    public void setUseDefaultMotifs(boolean useDefaultMotifs) {
-        this.useDefaultMotifs = useDefaultMotifs;
-    }
-
-    public boolean isUseDefaultConduit() {
-        return useDefaultConduit;
-    }
-
-    public void setUseDefaultConduit(boolean useDefaultConduit) {
-        this.useDefaultConduit = useDefaultConduit;
-    }
-
-    public boolean isUseDefaultParClinique() {
-        return useDefaultParClinique;
-    }
-
-    public void setUseDefaultParClinique(boolean useDefaultParClinique) {
-        this.useDefaultParClinique = useDefaultParClinique;
-    }
-
-    public boolean isUseDefaultOptionPatClinique() {
-        return useDefaultOptionPatClinique;
-    }
-
-    public void setUseDefaultOptionPatClinique(boolean useDefaultOptionPatClinique) {
-        this.useDefaultOptionPatClinique = useDefaultOptionPatClinique;
-    }
-
-    public String getHtmlContent() {
-        return htmlContent;
-    }
-
-    public void setHtmlContent(String htmlContent) {
-        this.htmlContent = htmlContent;
-    }
-
-    public String getHeaderConfigJson() {
-        return headerConfigJson;
-    }
-
-    public void setHeaderConfigJson(String headerConfigJson) {
-        this.headerConfigJson = headerConfigJson;
-    }
+//    @Column(columnDefinition = "TEXT")
+//    private String chatGptPromptTemplate;
 }

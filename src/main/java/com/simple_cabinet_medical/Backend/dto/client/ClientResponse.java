@@ -17,6 +17,7 @@ public record ClientResponse(
         String pays,
         String rue,
         String mobile,
+        String telephone,
         String site,
         String description,
         String image,

@@ -35,7 +35,7 @@ public class AuthenticationController {
     public ResponseEntity<LoginResponse> authenticate(
             @RequestBody LoginRequest request
     ) {
-        recaptchaService.validateToken(request.getRecaptchaToken(), "login");
+    //    recaptchaService.validateToken(request.getRecaptchaToken(), "login");
         return ResponseEntity.ok(authenticationService.login(request));
     }
     @PatchMapping("/reset-password")

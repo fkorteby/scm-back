@@ -37,8 +37,9 @@ public class ClientService {
     private final GoogleStorageService gcsService;
     private final ObjectMapper objectMapper;
     private final ClientConfigRepository clientConfigRepository;
+    private final PromptTemplateService promptTemplateService;
 
-    public ClientService(ClientRepository clientRepository, ClientMapper clientMapper, UtilisateurRepository utilisateurRepository, UtilisateurService utilisateurService, PasswordEncoder passwordEncoder, EmailService emailService, OTPSerivce otpSerivce, DefaultTemplateService defaultTemplateService, LocalRepository localRepository, GoogleStorageService gcsService, ObjectMapper objectMapper, ClientConfigRepository clientConfigRepository) {
+    public ClientService(ClientRepository clientRepository, ClientMapper clientMapper, UtilisateurRepository utilisateurRepository, UtilisateurService utilisateurService, PasswordEncoder passwordEncoder, EmailService emailService, OTPSerivce otpSerivce, DefaultTemplateService defaultTemplateService, LocalRepository localRepository, GoogleStorageService gcsService, ObjectMapper objectMapper, ClientConfigRepository clientConfigRepository, PromptTemplateService promptTemplateService) {
         this.clientRepository = clientRepository;
         this.clientMapper = clientMapper;
         this.utilisateurRepository = utilisateurRepository;
@@ -51,6 +52,7 @@ public class ClientService {
         this.gcsService = gcsService;
         this.objectMapper = objectMapper;
         this.clientConfigRepository = clientConfigRepository;
+        this.promptTemplateService = promptTemplateService;
     }
 
     public ClientDto changeStatus(Long id) {
@@ -83,12 +85,12 @@ public class ClientService {
 //            }
             Client client = new Client();
             if (clientRepository.existsByNomClient(clientReq.getNomClient())) {
-                throw new IllegalArgumentException("Nom de l'établissement / Clinique  déjà utilisé (FR ou AR)");
+                throw new IllegalArgumentException("Nom de l'établissement / Clinique  déjà utilisé(");
             }
             client.setNomClient(clientReq.getNomClient());
-            if (clientRepository.existsByNomClientEnArabe(clientReq.getNomClientEnArabe())) {
-                throw new IllegalArgumentException("Nom de l'établissement / Clinique  déjà utilisé (FR ou AR)");
-            }
+//            if (clientRepository.existsByNomClientEnArabe(clientReq.getNomClientEnArabe())) {
+//                throw new IllegalArgumentException("Nom de l'établissement / Clinique  déjà utilisé (FR ou AR)");
+//            }
             client.setNomClientEnArabe(clientReq.getNomClientEnArabe());
             client.setEmail(clientReq.getEmail());
             client.setTelephone(clientReq.getTelephone());
@@ -133,6 +135,8 @@ public class ClientService {
             savedClient.setClientConfig(config);
 
             clientRepository.save(savedClient);
+
+            promptTemplateService.assignDefaultPromptsToClient(savedClient.getIdClient());
 
             Local local = buildDefaultLocal(savedClient,clientReq);
             localRepository.save(local);
@@ -358,6 +362,7 @@ public class ClientService {
                 client.getPays(),
                 client.getRue(),
                 client.getMobile(),
+                client.getTelephone(),
                 client.getSite(),
                 client.getDescription(),
                 client.getImage(),

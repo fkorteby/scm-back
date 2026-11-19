@@ -26,6 +26,7 @@ public interface ClientProjection {
     String getRue();
 
     String getMobile();
+    String getTelephone();
 
     String getSite();
 

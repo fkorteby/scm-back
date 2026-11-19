@@ -147,7 +147,7 @@ public class AuditFilter extends OncePerRequestFilter {
             boolean bodyUseful = action == AuditLog.ActionType.CREATION
                     || action == AuditLog.ActionType.MODIFICATION;
 
-            if (success && bodyUseful && usedRequest instanceof ContentCachingRequestWrapper wrapper) {
+            if (bodyUseful && usedRequest instanceof ContentCachingRequestWrapper wrapper) {
                 body = snapshotService.bodyToMap(wrapper.getContentAsByteArray(), MAX_BODY_BYTES);
             }
 
@@ -169,7 +169,7 @@ public class AuditFilter extends OncePerRequestFilter {
                     entityId,
                     action,
                     status,
-                    request.getRemoteAddr(),
+                    resolveClientIp(request),
                     success ? oldValue : null,
                     body,
                     loadNewValue,
@@ -191,6 +191,56 @@ public class AuditFilter extends OncePerRequestFilter {
         }
         String contentType = request.getContentType();
         return contentType != null && contentType.toLowerCase().contains("json");
+    }
+
+    /**
+     * L'adresse directe est celle du proxy lorsque l'application est derrière
+     * nginx ou un load balancer. Les proxies ajoutent l'adresse réelle dans
+     * X-Forwarded-For (la première valeur est le client d'origine).
+     */
+    private String resolveClientIp(HttpServletRequest request) {
+        String forwardedFor = firstValue(request.getHeader("X-Forwarded-For"));
+        if (forwardedFor != null) {
+            return forwardedFor;
+        }
+
+        String realIp = cleanHeaderValue(request.getHeader("X-Real-IP"));
+        if (realIp != null) {
+            return realIp;
+        }
+
+        String forwarded = request.getHeader("Forwarded");
+        if (forwarded != null) {
+            for (String part : forwarded.split(";")) {
+                String[] parameter = part.trim().split("=", 2);
+                if (parameter.length == 2 && "for".equalsIgnoreCase(parameter[0])) {
+                    String clientIp = cleanHeaderValue(parameter[1]);
+                    if (clientIp != null) {
+                        return clientIp;
+                    }
+                }
+            }
+        }
+
+        return request.getRemoteAddr();
+    }
+
+    private String firstValue(String header) {
+        if (header == null) {
+            return null;
+        }
+        return cleanHeaderValue(header.split(",", 2)[0]);
+    }
+
+    private String cleanHeaderValue(String value) {
+        if (value == null) {
+            return null;
+        }
+        String cleaned = value.trim();
+        if (cleaned.length() >= 2 && cleaned.startsWith("\"") && cleaned.endsWith("\"")) {
+            cleaned = cleaned.substring(1, cleaned.length() - 1).trim();
+        }
+        return cleaned.isBlank() || "unknown".equalsIgnoreCase(cleaned) ? null : cleaned;
     }
 
     private AuditLog.ActionType mapMethodToActionType(String method) {

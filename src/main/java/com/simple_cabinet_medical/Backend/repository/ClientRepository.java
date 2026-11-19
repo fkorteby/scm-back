@@ -53,9 +53,16 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
 
     //@PostFilter("hasPermission(filterObject,'READ')")
   //  @PreAuthorize("hasAnyAuthority('ADMIN')")
+    @Query("""
+    SELECT c FROM Client c
+    WHERE c.idClient = :search
+       OR LOWER(c.nomClient) LIKE LOWER(CONCAT('%', :search, '%'))
+    """)
     @RestResource(path = "by-nom", rel = "by-nom")
-    Page<Client> findAllByNomClientContainingIgnoreCase(@NotBlank String nomClient, Pageable pageable);
-
+    Page<Client> searchByIdOrNom(
+            @Param("search") String search,
+            Pageable pageable
+    );
 
     // Admin dash ----------------------
 

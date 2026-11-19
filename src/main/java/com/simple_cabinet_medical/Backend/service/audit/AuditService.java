@@ -32,20 +32,21 @@ public class AuditService {
             Map<String, Object> oldValue = null;
             Map<String, Object> newValue = null;
 
-            // Une action refusée ou en erreur n'a rien changé : pas de contenu.
+            // Une action refusée ou en erreur n'a rien changé en base, mais
+            // son corps est conservé pour identifier les données tentées.
             if (success) {
                 oldValue = event.oldValue();
 
                 if (event.loadNewValue()) {
                     newValue = loadNewValueSafely(event);
                 }
+            }
 
-                boolean bodyAllowed = event.actionType() == AuditLog.ActionType.CREATION
-                        || event.actionType() == AuditLog.ActionType.MODIFICATION;
+            boolean bodyAllowed = event.actionType() == AuditLog.ActionType.CREATION
+                    || event.actionType() == AuditLog.ActionType.MODIFICATION;
 
-                if (newValue == null && bodyAllowed) {
-                    newValue = event.requestBody();
-                }
+            if (bodyAllowed && (!success || newValue == null)) {
+                newValue = event.requestBody();
             }
 
             boolean hasDetails = (oldValue != null && !oldValue.isEmpty())

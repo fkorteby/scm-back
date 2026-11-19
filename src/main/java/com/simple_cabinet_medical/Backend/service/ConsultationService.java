@@ -7,6 +7,8 @@ import com.simple_cabinet_medical.Backend.dto.files.NewFileMeta;
 import com.simple_cabinet_medical.Backend.dto.files.UpdateFilesResponse;
 import com.simple_cabinet_medical.Backend.dto.files.UploadUrlEntry;
 import com.simple_cabinet_medical.Backend.Permission.UtilisateurPermision;
+import com.simple_cabinet_medical.Backend.dto.ia.ConsultationHistoriqueDto;
+import com.simple_cabinet_medical.Backend.dto.ia.TraitementHistoriqueDto;
 import com.simple_cabinet_medical.Backend.model.Consultation;
 import com.simple_cabinet_medical.Backend.model.Utilisateur;
 import com.simple_cabinet_medical.Backend.repository.ConsultationRepository;
@@ -124,5 +126,39 @@ public class ConsultationService {
 
     private String buildFilePath(Long clientId, Long idConsultation, String fileName) {
         return clientId + "/consultations/" + idConsultation + "/" + fileName;
+    }
+
+    @Transactional
+    public List<ConsultationHistoriqueDto> getDernieres(Long idPatient, Long excludeId, int limit) {
+        int safeLimit = Math.min(Math.max(limit, 1), 3);   // jamais plus de 3
+        return consultationRepository
+                .findDernieres(idPatient, excludeId, PageRequest.of(0, safeLimit))
+                .stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    private ConsultationHistoriqueDto toDto(Consultation c) {
+        List<TraitementHistoriqueDto> traitements = c.getTraitements() == null
+                ? List.of()
+                : c.getTraitements().stream()
+                .map(t -> new TraitementHistoriqueDto(
+                        t.getMedicament().getNomCommerciale(),
+                        t.getMedicament().getDci(),
+                        t.getMedicament().getDosage(),
+                        t.getMedicament().getForme(),
+                        t.getPosologie(),
+                        t.getDuree()))
+                .toList();
+
+        return new ConsultationHistoriqueDto(
+                c.getIdConsultation(),
+                c.getDateConsultation(),
+                c.getMotifConsultation(),
+                c.getResultatExamenClinique(),
+                c.getResultatExamenParacliniques(),
+                c.getDiagnosticMedical(),
+                c.getCatEvolution(),
+                traitements);
     }
 }

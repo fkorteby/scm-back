@@ -392,4 +392,14 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
             @Param("startDate") LocalDate startDate,
             @Param("excludedId") Long excludedId
     );
+
+    @Query("""
+        select c from Consultation c
+        where c.patient.idPatient = :idPatient
+          and (:excludeId is null or c.idConsultation <> :excludeId)
+        order by c.dateConsultation desc, c.idConsultation desc
+        """)
+    List<Consultation> findDernieres(@Param("idPatient") Long idPatient,
+                                     @Param("excludeId") Long excludeId,
+                                     Pageable pageable);
 }

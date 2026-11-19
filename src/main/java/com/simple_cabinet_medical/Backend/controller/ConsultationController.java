@@ -5,6 +5,7 @@ import com.simple_cabinet_medical.Backend.dto.ExistingFile;
 import com.simple_cabinet_medical.Backend.dto.RapportSummaryPatientsDTO;
 import com.simple_cabinet_medical.Backend.dto.files.UpdateFilesRequest;
 import com.simple_cabinet_medical.Backend.dto.files.UpdateFilesResponse;
+import com.simple_cabinet_medical.Backend.dto.ia.ConsultationHistoriqueDto;
 import com.simple_cabinet_medical.Backend.service.ConsultationService;
 import com.simple_cabinet_medical.Backend.service.FileStorageService;
 import com.simple_cabinet_medical.Backend.service.GoogleStorageService;
@@ -134,5 +135,14 @@ public class ConsultationController {
         );
 
         return ResponseEntity.ok(stats);
+    }
+
+    @GetMapping("/patients/{idPatient}")
+    public List<ConsultationHistoriqueDto> dernieres(
+            @PathVariable Long idPatient,
+            @RequestParam(required = false) Long excludeId,
+            @RequestParam(defaultValue = "3") int limit) {
+
+        return consultationService.getDernieres(idPatient, excludeId, limit);
     }
 }
