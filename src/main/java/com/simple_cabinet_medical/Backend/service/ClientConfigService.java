@@ -1,5 +1,6 @@
 package com.simple_cabinet_medical.Backend.service;
 
+import com.simple_cabinet_medical.Backend.dto.ClientConfig.DocumentPrintModeRequest;
 import com.simple_cabinet_medical.Backend.dto.ClientConfig.HeaderRequest;
 import com.simple_cabinet_medical.Backend.model.ClientConfig;
 import com.simple_cabinet_medical.Backend.repository.ClientConfigRepository;
@@ -37,6 +38,25 @@ public class ClientConfigService {
         clientConfig.setHtmlContent(fullHtmlTemplate);
 
         // Sauvegarder et retourner
+        return clientConfigRepository.save(clientConfig);
+    }
+
+    public DocumentPrintModeRequest getDocumentPrintMode(Long clientId) {
+        ClientConfig clientConfig = clientConfigRepository
+                .findClientConfigByClientIdClient(clientId)
+                .orElseThrow(() -> new RuntimeException("Configuration client non trouvée"));
+
+        DocumentPrintModeRequest response = new DocumentPrintModeRequest();
+        response.setDocumentPrintMode(clientConfig.getDocumentPrintMode());
+        return response;
+    }
+
+    public ClientConfig changeDocumentPrintMode(DocumentPrintModeRequest request, Long clientId) {
+        ClientConfig clientConfig = clientConfigRepository
+                .findClientConfigByClientIdClient(clientId)
+                .orElseThrow(() -> new RuntimeException("Configuration client non trouvée"));
+
+        clientConfig.setDocumentPrintMode(request.getDocumentPrintMode());
         return clientConfigRepository.save(clientConfig);
     }
 

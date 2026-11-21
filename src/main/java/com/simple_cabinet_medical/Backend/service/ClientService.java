@@ -230,6 +230,11 @@ public class ClientService {
         config.setHeureDebutTravail(clientDto.getHeureDebut());
         config.setHeureFinTravail(clientDto.getHeureFin());
         config.setDureeRendezVous(clientDto.getDureeRdv());
+        config.setDocumentPrintMode(
+                clientDto.getDocumentPrintMode() != null
+                        ? clientDto.getDocumentPrintMode()
+                        : DocumentPrintMode.PRINT
+        );
 
         config.setUseDefaultMedicament(true);
         config.setUseDefaultForms(true);
@@ -369,6 +374,9 @@ public class ClientService {
                 client.getStatus(),
                 client.getSpecialite(),
                 client.getEmailVerificationStatus(),
+                client.getClientConfig() != null
+                        ? client.getClientConfig().getDocumentPrintMode()
+                        : DocumentPrintMode.PRINT,
                 client.getDateCreation()
         ));
     }

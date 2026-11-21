@@ -31,6 +31,11 @@ public class ClientConfig {
     private String heureFinTravail;
     @Column(nullable = false)
     private int dureeRendezVous;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DocumentPrintMode documentPrintMode = DocumentPrintMode.PRINT;
+
     @Column(nullable = false)
     private boolean useDefaultMedicament = true;
 

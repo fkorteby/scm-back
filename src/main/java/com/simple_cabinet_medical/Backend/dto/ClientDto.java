@@ -1,5 +1,6 @@
 package com.simple_cabinet_medical.Backend.dto;
 
+import com.simple_cabinet_medical.Backend.model.DocumentPrintMode;
 import com.simple_cabinet_medical.Backend.model.EStatus;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -24,6 +25,7 @@ public class ClientDto {
     @Enumerated(EnumType.STRING)
     private EStatus status;
     private String image;
+    private DocumentPrintMode documentPrintMode;
     private Long dureeRdv;
     private LocalDate heureDebut;
     private LocalDate heureFin;
@@ -146,6 +148,14 @@ public class ClientDto {
 
     public String getImage() {
         return image;
+    }
+
+    public DocumentPrintMode getDocumentPrintMode() {
+        return documentPrintMode;
+    }
+
+    public void setDocumentPrintMode(DocumentPrintMode documentPrintMode) {
+        this.documentPrintMode = documentPrintMode;
     }
 
     public void setImage(String image) {
