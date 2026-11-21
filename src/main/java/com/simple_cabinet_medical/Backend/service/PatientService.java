@@ -56,6 +56,37 @@ public class PatientService {
         return patients.map(this::mapToDTO);
     }
 
+    /**
+     * Recherche avancée des patients selon plusieurs critères combinables.
+     * Les champs vides sont ignorés.
+     */
+    public Page<PatientsRapportDTO> searchPatientsAdvanced(PatientSearchCriteria criteria, Pageable pageable) {
+        Page<Patient> patients = patientRepository.searchPatientsAdvanced(
+                criteria.getClientId(),
+                blankToNull(criteria.getNom()),
+                blankToNull(criteria.getPrenom()),
+                toIsoDate(criteria.getDateNaissance()),
+                toIsoDate(criteria.getDateNaissanceMin()),
+                toIsoDate(criteria.getDateNaissanceMax()),
+                blankToNull(criteria.getNumeroTel()),
+                blankToNull(criteria.getCin()),
+                blankToNull(criteria.getPassport()),
+                blankToNull(criteria.getNumeroSecuriteSociale()),
+                blankToNull(criteria.getActeNaissance()),
+                blankToNull(criteria.getSituation()),
+                criteria.getAssurance(),
+                pageable);
+        return patients.map(this::mapToDTO);
+    }
+
+    private String blankToNull(String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
+    }
+
+    private String toIsoDate(LocalDate date) {
+        return date == null ? null : date.toString();
+    }
+
     // export
 
 

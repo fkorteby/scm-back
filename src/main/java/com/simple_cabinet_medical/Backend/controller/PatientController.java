@@ -1,6 +1,7 @@
 package com.simple_cabinet_medical.Backend.controller;
 
 import com.simple_cabinet_medical.Backend.dto.PatientResponseDto;
+import com.simple_cabinet_medical.Backend.dto.PatientSearchCriteria;
 import com.simple_cabinet_medical.Backend.dto.PatientsRapportDTO;
 import com.simple_cabinet_medical.Backend.dto.RapportSummaryPatientsDTO;
 import com.simple_cabinet_medical.Backend.dto.StateOfPatient;
@@ -25,7 +26,7 @@ import java.util.List;
 public class PatientController {
 
     private final PatientService patientService;
-    private final PagedResourcesAssembler<PatientsRapportDTO> pagedAssembler; // <-- REQUIS POUR toModel()
+    private final PagedResourcesAssembler<PatientsRapportDTO> pagedAssembler;
     private static final Logger logger = LoggerFactory.getLogger(PatientController.class);
 
     // Injection via le constructeur des dépendances nécessaires
@@ -43,6 +44,22 @@ public class PatientController {
             int size) {
         Page<PatientResponseDto> patients = patientService.findPatientsWithRendezVousToday(idClient, date, page, size);
         return ResponseEntity.ok(patients);
+    }
+
+    /**
+     * Recherche avancée des patients.
+     * Exemple : /api/v1/patients/search?clientId=1&nom=ben&prenom=ali
+     * &dateNaissanceMin=1990-01-01&dateNaissanceMax=2000-12-31
+     * &numeroTel=055&cin=123&passport=AB&numeroSecuriteSociale=456
+     * &acteNaissance=789&situation=Célibataire&assurance=true
+     */
+    @GetMapping("/search")
+    public ResponseEntity<PagedModel<EntityModel<PatientsRapportDTO>>> searchPatients(
+            @ModelAttribute PatientSearchCriteria criteria,
+            @PageableDefault(size = 20, sort = "nom") Pageable pageable) {
+
+        Page<PatientsRapportDTO> dtoPage = patientService.searchPatientsAdvanced(criteria, pageable);
+        return ResponseEntity.ok(pagedAssembler.toModel(dtoPage));
     }
 
     @GetMapping("/rapport")

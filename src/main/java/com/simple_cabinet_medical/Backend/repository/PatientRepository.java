@@ -91,6 +91,62 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
             """)
     Page<Patient> searchAllPatients(@Param("items") String items, Pageable pageable);
 
+    /**
+     * Recherche avancée : chaque critère est optionnel (null / vide = ignoré).
+     * Les dates sont passées sous forme de chaînes ISO (yyyy-MM-dd) afin de pouvoir
+     * être castées explicitement en SQL et rester nullables.
+     */
+    @RestResource(path = "advancedSearch", rel = "advancedSearch")
+    @Query(value = """
+            SELECT p.* FROM patient p
+            WHERE (CAST(:clientId AS bigint) IS NULL OR p.client_creator_id = CAST(:clientId AS bigint))
+              AND (CAST(:nom AS text) IS NULL OR LOWER(p.nom) LIKE LOWER(CONCAT('%', CAST(:nom AS text), '%')))
+              AND (CAST(:prenom AS text) IS NULL OR LOWER(p.prenom) LIKE LOWER(CONCAT('%', CAST(:prenom AS text), '%')))
+              AND (:dateNaissance IS NULL OR p.date_naissance = CAST(:dateNaissance AS date))
+              AND (:dateNaissanceMin IS NULL OR p.date_naissance >= CAST(:dateNaissanceMin AS date))
+              AND (:dateNaissanceMax IS NULL OR p.date_naissance <= CAST(:dateNaissanceMax AS date))
+              AND (CAST(:numeroTel AS text) IS NULL OR p.numero_tel LIKE CONCAT('%', CAST(:numeroTel AS text), '%'))
+              AND (CAST(:cin AS text) IS NULL OR LOWER(p.cin) LIKE LOWER(CONCAT('%', CAST(:cin AS text), '%')))
+              AND (CAST(:passport AS text) IS NULL OR LOWER(p.passport) LIKE LOWER(CONCAT('%', CAST(:passport AS text), '%')))
+              AND (CAST(:numeroSecuriteSociale AS text) IS NULL OR LOWER(p.numero_securite_sociale) LIKE LOWER(CONCAT('%', CAST(:numeroSecuriteSociale AS text), '%')))
+              AND (CAST(:acteNaissance AS text) IS NULL OR LOWER(p.acte_naissance) LIKE LOWER(CONCAT('%', CAST(:acteNaissance AS text), '%')))
+              AND (CAST(:situation AS text) IS NULL OR LOWER(p.situation) = LOWER(CAST(:situation AS text)))
+              AND (CAST(:assurance AS text) IS NULL OR p.assurance = CAST(:assurance AS boolean))
+            ORDER BY p.nom, p.prenom ASC
+            """,
+            countQuery = """
+            SELECT COUNT(p.id_patient) FROM patient p
+            WHERE (CAST(:clientId AS bigint) IS NULL OR p.client_creator_id = CAST(:clientId AS bigint))
+              AND (CAST(:nom AS text) IS NULL OR LOWER(p.nom) LIKE LOWER(CONCAT('%', CAST(:nom AS text), '%')))
+              AND (CAST(:prenom AS text) IS NULL OR LOWER(p.prenom) LIKE LOWER(CONCAT('%', CAST(:prenom AS text), '%')))
+              AND (:dateNaissance IS NULL OR p.date_naissance = CAST(:dateNaissance AS date))
+              AND (:dateNaissanceMin IS NULL OR p.date_naissance >= CAST(:dateNaissanceMin AS date))
+              AND (:dateNaissanceMax IS NULL OR p.date_naissance <= CAST(:dateNaissanceMax AS date))
+              AND (CAST(:numeroTel AS text) IS NULL OR p.numero_tel LIKE CONCAT('%', CAST(:numeroTel AS text), '%'))
+              AND (CAST(:cin AS text) IS NULL OR LOWER(p.cin) LIKE LOWER(CONCAT('%', CAST(:cin AS text), '%')))
+              AND (CAST(:passport AS text) IS NULL OR LOWER(p.passport) LIKE LOWER(CONCAT('%', CAST(:passport AS text), '%')))
+              AND (CAST(:numeroSecuriteSociale AS text) IS NULL OR LOWER(p.numero_securite_sociale) LIKE LOWER(CONCAT('%', CAST(:numeroSecuriteSociale AS text), '%')))
+              AND (CAST(:acteNaissance AS text) IS NULL OR LOWER(p.acte_naissance) LIKE LOWER(CONCAT('%', CAST(:acteNaissance AS text), '%')))
+              AND (CAST(:situation AS text) IS NULL OR LOWER(p.situation) = LOWER(CAST(:situation AS text)))
+              AND (CAST(:assurance AS text) IS NULL OR p.assurance = CAST(:assurance AS boolean))
+            """,
+            nativeQuery = true)
+    Page<Patient> searchPatientsAdvanced(
+            @Param("clientId") Long clientId,
+            @Param("nom") String nom,
+            @Param("prenom") String prenom,
+            @Param("dateNaissance") String dateNaissance,
+            @Param("dateNaissanceMin") String dateNaissanceMin,
+            @Param("dateNaissanceMax") String dateNaissanceMax,
+            @Param("numeroTel") String numeroTel,
+            @Param("cin") String cin,
+            @Param("passport") String passport,
+            @Param("numeroSecuriteSociale") String numeroSecuriteSociale,
+            @Param("acteNaissance") String acteNaissance,
+            @Param("situation") String situation,
+            @Param("assurance") Boolean assurance,
+            Pageable pageable);
+
     @RestResource(path = "byAllPatientAujh", rel = "byAllPatientAujh")
     @Query(""" 
             SELECT p FROM Patient p JOIN p.consultations c 
