@@ -51,6 +51,37 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
     //@PreAuthorize("hasAnyAuthority('ADMIN')")
     Page<Client> findAll(Pageable pageable);
 
+    @Query("""
+            SELECT c FROM Client c
+            WHERE (CAST(:specialite AS string) IS NULL
+                   OR LOWER(c.specialite) = LOWER(CAST(:specialite AS string)))
+              AND (CAST(:ville AS string) IS NULL
+                   OR LOWER(c.ville) = LOWER(CAST(:ville AS string)))
+              AND (CAST(:pays AS string) IS NULL
+                   OR LOWER(c.pays) = LOWER(CAST(:pays AS string)))
+              AND (
+                    CAST(:searchTerm AS string) IS NULL
+                    OR LOWER(c.nomClient) LIKE LOWER(CONCAT('%', CAST(:searchTerm AS string), '%'))
+                    OR c.idClient = :searchClientId
+                  )
+            """)
+    List<Client> findAllForAdminTable(
+            @Param("specialite") String specialite,
+            @Param("ville") String ville,
+            @Param("pays") String pays,
+            @Param("searchTerm") String searchTerm,
+            @Param("searchClientId") Long searchClientId
+    );
+
+    @Query("SELECT DISTINCT c.specialite FROM Client c WHERE c.specialite IS NOT NULL AND c.specialite <> '' ORDER BY c.specialite")
+    List<String> findDistinctSpecialites();
+
+    @Query("SELECT DISTINCT c.ville FROM Client c WHERE c.ville IS NOT NULL AND c.ville <> '' ORDER BY c.ville")
+    List<String> findDistinctVilles();
+
+    @Query("SELECT DISTINCT c.pays FROM Client c WHERE c.pays IS NOT NULL AND c.pays <> '' ORDER BY c.pays")
+    List<String> findDistinctPays();
+
     //@PostFilter("hasPermission(filterObject,'READ')")
   //  @PreAuthorize("hasAnyAuthority('ADMIN')")
     @Query("""

@@ -1,6 +1,5 @@
 package com.simple_cabinet_medical.Backend.dto;
 
-import com.simple_cabinet_medical.Backend.model.DocumentPrintMode;
 import com.simple_cabinet_medical.Backend.model.EStatus;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -25,11 +24,11 @@ public class ClientDto {
     @Enumerated(EnumType.STRING)
     private EStatus status;
     private String image;
-    private DocumentPrintMode documentPrintMode;
     private Long dureeRdv;
     private LocalDate heureDebut;
     private LocalDate heureFin;
     private LocationMaps locationMaps;
+    private String couleurActivite;
 
 
     public ClientDto() {
@@ -150,14 +149,6 @@ public class ClientDto {
         return image;
     }
 
-    public DocumentPrintMode getDocumentPrintMode() {
-        return documentPrintMode;
-    }
-
-    public void setDocumentPrintMode(DocumentPrintMode documentPrintMode) {
-        this.documentPrintMode = documentPrintMode;
-    }
-
     public void setImage(String image) {
         this.image = image;
     }
@@ -224,5 +215,13 @@ public class ClientDto {
 
     public void setLocationMaps(LocationMaps locationMaps) {
         this.locationMaps = locationMaps;
+    }
+
+    public String getCouleurActivite() {
+        return couleurActivite;
+    }
+
+    public void setCouleurActivite(String couleurActivite) {
+        this.couleurActivite = couleurActivite;
     }
 }

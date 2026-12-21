@@ -42,7 +42,8 @@ public class AuditService {
                 }
             }
 
-            boolean bodyAllowed = event.actionType() == AuditLog.ActionType.CREATION
+            boolean bodyAllowed = event.actionType() == AuditLog.ActionType.CONNEXION
+                    || event.actionType() == AuditLog.ActionType.CREATION
                     || event.actionType() == AuditLog.ActionType.MODIFICATION;
 
             if (bodyAllowed && (!success || newValue == null)) {

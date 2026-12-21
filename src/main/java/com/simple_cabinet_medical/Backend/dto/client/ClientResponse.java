@@ -2,8 +2,8 @@ package com.simple_cabinet_medical.Backend.dto.client;
 
 import com.simple_cabinet_medical.Backend.model.EStatus;
 import com.simple_cabinet_medical.Backend.model.EmailVerificationStatus;
-import com.simple_cabinet_medical.Backend.model.DocumentPrintMode;
 
+import java.time.Instant;
 import java.util.Date;
 
 public record ClientResponse(
@@ -25,7 +25,13 @@ public record ClientResponse(
         EStatus status,
         String specialite,
         EmailVerificationStatus emailVerificationStatus,
-        DocumentPrintMode documentPrintMode,
-        Date createdAt
+        Date createdAt,
+        String couleurActivite,
+        String activityStatus,
+        Instant lastActivityAt,
+        String lastActivityLabel,
+        String contactName,
+        long totalPatients,
+        long totalConsultations
 ) {
 }

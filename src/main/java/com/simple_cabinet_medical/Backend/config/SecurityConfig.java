@@ -38,6 +38,7 @@ public class SecurityConfig {
                     var corsConfig = new org.springframework.web.cors.CorsConfiguration();
                     corsConfig.setAllowedOriginPatterns(List.of(
                             "http://localhost:4200",
+                            "http://localhost:4300",
                             "https://app.simple-cabinet-medical.com",
                             "https://app-dev.simple-cabinet-medical.com",
                             "https://vps159368.vps.ovh.ca",

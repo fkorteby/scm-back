@@ -170,6 +170,8 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
             """)
     Long nombrePatientByClient(Long clientCreatorId);
 
+    long countByClientCreatorId(Long clientCreatorId);
+
     @Query(value = """
 SELECT p.*
 FROM patient p

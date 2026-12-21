@@ -2,6 +2,7 @@ package com.simple_cabinet_medical.Backend.controller;
 
 import com.simple_cabinet_medical.Backend.dto.ClientDto;
 import com.simple_cabinet_medical.Backend.dto.ClientRegister;
+import com.simple_cabinet_medical.Backend.dto.client.ClientFilterOptions;
 import com.simple_cabinet_medical.Backend.dto.OtpVerificationRequest;
 import com.simple_cabinet_medical.Backend.dto.client.ClientResponse;
 import com.simple_cabinet_medical.Backend.service.ClientService;
@@ -73,9 +74,22 @@ public class ClientController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<Page<ClientResponse>> findAllClient(Pageable pageable){
-        Page<ClientResponse> clientResponses = clientService.findAllClient(pageable);
+    public ResponseEntity<Page<ClientResponse>> findAllClient(
+            Pageable pageable,
+            @RequestParam(required = false) String searchTerm,
+            @RequestParam(required = false) String activityStatus,
+            @RequestParam(required = false) String specialite,
+            @RequestParam(required = false) String ville,
+            @RequestParam(required = false) String pays
+    ){
+        Page<ClientResponse> clientResponses = clientService.findAllClient(
+                pageable, searchTerm, activityStatus, specialite, ville, pays);
         return new ResponseEntity<>(clientResponses, HttpStatus.OK);
+    }
+
+    @GetMapping("/all/filter-options")
+    public ResponseEntity<ClientFilterOptions> getClientFilterOptions() {
+        return ResponseEntity.ok(clientService.getClientFilterOptions());
     }
 
 }

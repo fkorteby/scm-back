@@ -1,6 +1,7 @@
 package com.simple_cabinet_medical.Backend.repository;
 
 import com.simple_cabinet_medical.Backend.model.Utilisateur;
+import com.simple_cabinet_medical.Backend.model.EROLE;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +30,8 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     boolean existsByNomUtilisateur(String username);
 
     Optional<Utilisateur> findUtilisateurByClientIdClient(Long clientId);
+
+    Optional<Utilisateur> findFirstByClientIdClientAndRole(Long clientId, EROLE role);
 
     Optional<Utilisateur> findUtilisateurByEmail(String userEmail);
 

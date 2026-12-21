@@ -15,8 +15,6 @@ import java.util.Map;
 @Service
 public class DefaultTemplateService {
 
-    private final String baseUrl = "https://storage.googleapis.com/scm-logos-prod";
-
     private final AppProperties appProperties;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -28,7 +26,7 @@ public class DefaultTemplateService {
     private static final String BASE_DOCUMENT_TEMPLATE = """
             {{HEADER_CONTENT}}
             
-            <div style="text-align: center; margin: 10px 0 20px 0;">
+            <div style="text-align: center; margin: 20px 0 30px 0;">
                 <h1 style="text-decoration: underline; margin: 0; color: #000;">{{TITRE_DOCUMENT}}</h2>
             </div>
             
@@ -113,7 +111,11 @@ public class DefaultTemplateService {
                 .append(headerHeight).append("px; overflow: hidden; margin: 0 5px; padding: 0;\">");
 
         // --- LOGO (Droite) ---
-        if (logoConfig != null) {
+        // On n'affiche le logo que s'il est visible (les anciennes configs
+        // n'ont pas la clé "visible" : dans ce cas on l'affiche par défaut).
+        boolean logoVisible = logoConfig == null
+                || !Boolean.FALSE.equals(logoConfig.get("visible"));
+        if (logoConfig != null && logoVisible) {
             int logoWidth = logoConfig.containsKey("width") ? (Integer) logoConfig.get("width") : 90;
             int logoPosX = logoConfig.containsKey("posX") ?
                     ((Number) logoConfig.get("posX")).intValue() : 0;
@@ -141,8 +143,7 @@ public class DefaultTemplateService {
 
             html.append("<div style=\"position: absolute; top: ").append(textPosY)
                     .append("px; left: ").append(textPosX)
-                    .append("px; width: ").append(textWidth)
-                    .append("px; z-index: 10; display: flex; flex-direction: column; line-height: 1.25;\">");
+                    .append("px; padding: 2px; z-index: 10; display: flex; flex-direction: column; line-height: 1.3;\">");
 
             // Ajouter chaque élément visible
             for (Map<String, Object> element : elements) {
@@ -206,6 +207,10 @@ public class DefaultTemplateService {
             elements.add(createElement("contact", "Contact",
                     contactInfo, 12, true, "#000000", "normal", 2));
 
+            // 5. Champ libre (facultatif) : valeur vide par défaut
+            elements.add(createElement("libre", "Libre",
+                    "", 12, true, "#000000", "normal", 1));
+
             config.put("elements", elements);
             config.put("headerHeight", 120);
 
@@ -238,6 +243,8 @@ public class DefaultTemplateService {
         html.append(createHtmlLine(specialite, 12, "#000000", "normal", 3));
         html.append(createHtmlLine(adresse, 12, "#000000", "normal", 1));
         html.append(createHtmlLine(contact, 12, "#000000", "normal", 1));
+        // 5. Champ libre (facultatif) : valeur vide par defaut
+        html.append(createHtmlLine("", 12, "#000000", "normal", 1));
         html.append("</div>");
         html.append("</div>");
 
@@ -267,7 +274,7 @@ public class DefaultTemplateService {
 
     private String createHtmlLine(String value, int fontSize, String color, String weight, int top) {
         return String.format(
-                "<div style=\"position: relative; left: 0px; top: %dpx; font-size: %dpx; color: %s; font-weight: %s; font-family: Arial, sans-serif; text-align: left; margin-bottom: 0px; width: 100%%; white-space: pre-wrap;\">%s</div>",
+                "<div style=\"position: relative; left: 0px; top: %dpx; font-size: %dpx; color: %s; font-weight: %s; font-family: Arial, sans-serif; text-align: left; line-height: 1.3; padding: 2px 4px; margin-bottom: 2px; width: 100%%; box-sizing: border-box; white-space: pre-wrap;\">%s</div>",
                 top, fontSize, color, weight, value
         );
     }

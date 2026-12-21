@@ -72,6 +72,7 @@ public class AuditLog {
     private Boolean hasDetails;
 
     public enum ActionType {
+        CONNEXION,
         LECTURE,
         CREATION,
         MODIFICATION,

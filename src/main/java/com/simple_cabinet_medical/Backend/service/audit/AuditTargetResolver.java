@@ -44,6 +44,10 @@ public class AuditTargetResolver {
     private static final Pattern UPLOAD_URLS =
             Pattern.compile("^/api(?:/v\\d+)?/consultations/get-upload-urls/\\d+$");
 
+    // OTP : audité manuellement dans le service (pour inclure l'email et l'OTP).
+    private static final Pattern OTP_ENDPOINTS =
+            Pattern.compile("^/api(?:/v\\d+)?/(?:clients/(?:generateOtp|checkClientOtp)|annonceurs/(?:checkOtp|regenerateOtp))$");
+
     // Ouverture du détail d'une consultation (le front ne fait jamais de getById).
     // Accepte les deux formes d'URL : .../consultations/{id}/files
     // et .../consultations/consultation/{id}/files
@@ -72,6 +76,10 @@ public class AuditTargetResolver {
         boolean isGet = "GET".equals(method);
 
         if ("POST".equals(method) && UPLOAD_URLS.matcher(path).matches()) {
+            return AuditTarget.skip();
+        }
+
+        if (OTP_ENDPOINTS.matcher(path).matches()) {
             return AuditTarget.skip();
         }
 

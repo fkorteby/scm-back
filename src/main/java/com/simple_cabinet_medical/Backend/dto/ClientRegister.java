@@ -1,6 +1,5 @@
 package com.simple_cabinet_medical.Backend.dto;
 
-import com.simple_cabinet_medical.Backend.model.DocumentPrintMode;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -40,7 +39,6 @@ public class ClientRegister {
     private String rue;
 
     private int dureeRdv;
-    private DocumentPrintMode documentPrintMode;
     private String heureDebut;
     private String heureFin;
     private LocationMaps locationMaps;
@@ -170,14 +168,6 @@ public class ClientRegister {
 
     public int getDureeRdv() {
         return dureeRdv;
-    }
-
-    public DocumentPrintMode getDocumentPrintMode() {
-        return documentPrintMode;
-    }
-
-    public void setDocumentPrintMode(DocumentPrintMode documentPrintMode) {
-        this.documentPrintMode = documentPrintMode;
     }
 
     public void setDureeRdv(int dureeRdv) {

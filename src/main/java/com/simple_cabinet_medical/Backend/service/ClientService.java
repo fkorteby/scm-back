@@ -3,6 +3,7 @@ package com.simple_cabinet_medical.Backend.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.simple_cabinet_medical.Backend.dto.ClientDto;
 import com.simple_cabinet_medical.Backend.dto.ClientRegister;
+import com.simple_cabinet_medical.Backend.dto.client.ClientFilterOptions;
 import com.simple_cabinet_medical.Backend.dto.client.ClientResponse;
 import com.simple_cabinet_medical.Backend.Mapper.Client.ClientMapper;
 import com.simple_cabinet_medical.Backend.exception.CustomBadRequestException;
@@ -10,21 +11,31 @@ import com.simple_cabinet_medical.Backend.model.*;
 import com.simple_cabinet_medical.Backend.repository.ClientConfigRepository;
 import com.simple_cabinet_medical.Backend.repository.ClientRepository;
 import com.simple_cabinet_medical.Backend.repository.LocalRepository;
+import com.simple_cabinet_medical.Backend.repository.ConsultationRepository;
+import com.simple_cabinet_medical.Backend.repository.PatientRepository;
 import com.simple_cabinet_medical.Backend.repository.UtilisateurRepository;
+import com.simple_cabinet_medical.Backend.repository.audit.AuditLogRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 
 @Service
 public class ClientService {
 
-    private final String baseUrl = "https://storage.googleapis.com/scm-logos-prod";
+    private final String baseUrl;
     private final ClientRepository clientRepository;
     private final ClientMapper clientMapper;
     private final UtilisateurRepository utilisateurRepository;
@@ -38,8 +49,15 @@ public class ClientService {
     private final ObjectMapper objectMapper;
     private final ClientConfigRepository clientConfigRepository;
     private final PromptTemplateService promptTemplateService;
+    private final AuditLogRepository auditLogRepository;
+    private final PatientRepository patientRepository;
+    private final ConsultationRepository consultationRepository;
 
-    public ClientService(ClientRepository clientRepository, ClientMapper clientMapper, UtilisateurRepository utilisateurRepository, UtilisateurService utilisateurService, PasswordEncoder passwordEncoder, EmailService emailService, OTPSerivce otpSerivce, DefaultTemplateService defaultTemplateService, LocalRepository localRepository, GoogleStorageService gcsService, ObjectMapper objectMapper, ClientConfigRepository clientConfigRepository, PromptTemplateService promptTemplateService) {
+    public ClientService(ClientRepository clientRepository, ClientMapper clientMapper, UtilisateurRepository utilisateurRepository, UtilisateurService utilisateurService, PasswordEncoder passwordEncoder, EmailService emailService, OTPSerivce otpSerivce, DefaultTemplateService defaultTemplateService, LocalRepository localRepository, GoogleStorageService gcsService, ObjectMapper objectMapper, ClientConfigRepository clientConfigRepository, PromptTemplateService promptTemplateService,
+                         AuditLogRepository auditLogRepository,
+                         PatientRepository patientRepository,
+                         ConsultationRepository consultationRepository,
+                         @Value("${logo.bucket-url}") String baseUrl) {
         this.clientRepository = clientRepository;
         this.clientMapper = clientMapper;
         this.utilisateurRepository = utilisateurRepository;
@@ -53,6 +71,10 @@ public class ClientService {
         this.objectMapper = objectMapper;
         this.clientConfigRepository = clientConfigRepository;
         this.promptTemplateService = promptTemplateService;
+        this.auditLogRepository = auditLogRepository;
+        this.patientRepository = patientRepository;
+        this.consultationRepository = consultationRepository;
+        this.baseUrl = baseUrl;
     }
 
     public ClientDto changeStatus(Long id) {
@@ -64,7 +86,9 @@ public class ClientService {
             client.setStatus(EStatus.INACTIVE);
         }
         Client client1 = clientRepository.save(client);
-        return clientMapper.EntityToDto(client1);
+        ClientDto clientDto = clientMapper.EntityToDto(client1);
+        clientDto.setCouleurActivite(getActivityColor(client1.getIdClient()));
+        return clientDto;
     }
 
     public Client getClientFromClientConfig(ClientConfig clientConfig) {
@@ -182,7 +206,9 @@ public class ClientService {
         utilisateur.setMdp(passwordEncoder.encode(tempPassword));
         utilisateurRepository.save(utilisateur);
         emailService.sendPasswordAndUserName(utilisateur, tempPassword);
-        return clientMapper.EntityToDto(updatedClient);
+        ClientDto clientDto = clientMapper.EntityToDto(updatedClient);
+        clientDto.setCouleurActivite(getActivityColor(updatedClient.getIdClient()));
+        return clientDto;
     }
 
     public void deleteClient(Long clientId) {
@@ -230,11 +256,6 @@ public class ClientService {
         config.setHeureDebutTravail(clientDto.getHeureDebut());
         config.setHeureFinTravail(clientDto.getHeureFin());
         config.setDureeRendezVous(clientDto.getDureeRdv());
-        config.setDocumentPrintMode(
-                clientDto.getDocumentPrintMode() != null
-                        ? clientDto.getDocumentPrintMode()
-                        : DocumentPrintMode.PRINT
-        );
 
         config.setUseDefaultMedicament(true);
         config.setUseDefaultForms(true);
@@ -351,11 +372,50 @@ public class ClientService {
         }
     }
 
-    public Page<ClientResponse> findAllClient(Pageable pageable) {
+    public Page<ClientResponse> findAllClient(Pageable pageable, String searchTerm, String activityStatus,
+                                              String specialite, String ville, String pays) {
+        String normalizedSearch = blankToNull(searchTerm);
+        Long searchClientId = parseClientId(normalizedSearch);
+        List<Client> matchingClients = clientRepository.findAllForAdminTable(
+                blankToNull(specialite),
+                blankToNull(ville),
+                blankToNull(pays),
+                normalizedSearch,
+                searchClientId
+        );
 
-        Page<Client> clients = clientRepository.findAll(pageable);
+        List<ClientActivity> filteredClients = matchingClients.stream()
+                .map(client -> new ClientActivity(client, getLastActivity(client.getIdClient())))
+                .filter(candidate -> activityStatus == null || activityStatus.isBlank()
+                        || activityStatus.equalsIgnoreCase(getActivityStatus(candidate.activity())))
+                .sorted(Comparator.comparing(ClientActivity::client, clientComparator(pageable)))
+                .toList();
 
-        return clients.map(client -> new ClientResponse(
+        int start = (int) Math.min(pageable.getOffset(), filteredClients.size());
+        int end = Math.min(start + pageable.getPageSize(), filteredClients.size());
+        List<ClientResponse> content = filteredClients.subList(start, end).stream()
+                .map(candidate -> toClientResponse(candidate.client(), candidate.activity()))
+                .toList();
+
+        return new PageImpl<>(content, pageable, filteredClients.size());
+    }
+
+    public ClientFilterOptions getClientFilterOptions() {
+        return new ClientFilterOptions(
+                clientRepository.findDistinctSpecialites(),
+                clientRepository.findDistinctVilles(),
+                clientRepository.findDistinctPays()
+        );
+    }
+
+    private ClientResponse toClientResponse(Client client, Activity activity) {
+        String status = getActivityStatus(activity);
+        String contactName = utilisateurRepository
+                .findFirstByClientIdClientAndRole(client.getIdClient(), EROLE.MEDECIN_PRINCIPAL)
+                .map(user -> (user.getPrenom() + " " + user.getNom()).trim())
+                .orElse(null);
+
+        return new ClientResponse(
                 client.getIdClient(),
                 client.getNomClient(),
                 client.getNomClientEnArabe(),
@@ -374,10 +434,97 @@ public class ClientService {
                 client.getStatus(),
                 client.getSpecialite(),
                 client.getEmailVerificationStatus(),
-                client.getClientConfig() != null
-                        ? client.getClientConfig().getDocumentPrintMode()
-                        : DocumentPrintMode.PRINT,
-                client.getDateCreation()
-        ));
+                client.getDateCreation(),
+                activityColor(status),
+                status,
+                activity == null ? null : activity.timestamp(),
+                activity == null ? "Aucune activité enregistrée" : activity.label(),
+                contactName,
+                patientRepository.countByClientCreatorId(client.getIdClient()),
+                consultationRepository.countByClientCreatorId(client.getIdClient()).orElse(0L)
+        );
+    }
+
+    private Activity getLastActivity(Long clientId) {
+        Optional<AuditLog> login = auditLogRepository
+                .findFirstByClientIdAndActionTypeAndSuccessOrderByTimestampDesc(
+                        clientId, AuditLog.ActionType.CONNEXION, true);
+
+        Optional<AuditLog> lastAction = login.isPresent()
+                ? login
+                : auditLogRepository
+                        .findFirstByClientIdAndEntityTypeIgnoreCaseAndActionTypeAndSuccessOrderByTimestampDesc(
+                                clientId, "patients", AuditLog.ActionType.LECTURE, true);
+
+        return lastAction.map(log -> new Activity(
+                log.getTimestamp(),
+                log.getActionType() == AuditLog.ActionType.CONNEXION
+                        ? "Connexion"
+                        : "Lecture d'un patient"
+        )).orElse(null);
+    }
+
+    private String getActivityStatus(Activity activity) {
+        if (activity == null || activity.timestamp() == null) {
+            return "DISCONNECTED";
+        }
+
+        Instant now = Instant.now();
+        Instant lastActivity = activity.timestamp();
+        if (!lastActivity.isBefore(now.minus(Duration.ofDays(3)))) {
+            return "ACTIVE";
+        }
+        if (!lastActivity.isBefore(now.minus(Duration.ofDays(7)))) {
+            return "INACTIVE";
+        }
+        if (!lastActivity.isBefore(now.minus(Duration.ofDays(30)))) {
+            return "DORMANT";
+        }
+        return "DISCONNECTED";
+    }
+
+    private String activityColor(String status) {
+        return switch (status) {
+            case "ACTIVE" -> "green";
+            case "INACTIVE" -> "orange";
+            case "DORMANT" -> "red";
+            default -> "gray";
+        };
+    }
+
+    private Comparator<Client> clientComparator(Pageable pageable) {
+        boolean ascending = pageable.getSort().getOrderFor("dateCreation") != null
+                && pageable.getSort().getOrderFor("dateCreation").isAscending();
+        return Comparator.comparing(
+                Client::getDateCreation,
+                ascending
+                        ? Comparator.nullsLast(Comparator.naturalOrder())
+                        : Comparator.nullsLast(Comparator.reverseOrder())
+        );
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private Long parseClientId(String searchTerm) {
+        if (searchTerm == null || !searchTerm.matches("\\d+")) {
+            return null;
+        }
+        try {
+            return Long.parseLong(searchTerm);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private String getActivityColor(Long clientId) {
+        return activityColor(getActivityStatus(getLastActivity(clientId)));
+    }
+
+    private record Activity(Instant timestamp, String label) {
+    }
+
+    private record ClientActivity(Client client, Activity activity) {
     }
 }

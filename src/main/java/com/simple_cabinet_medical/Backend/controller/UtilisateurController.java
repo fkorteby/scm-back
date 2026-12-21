@@ -23,7 +23,7 @@ public class UtilisateurController {
         this.utilisateurService = utilisateurService;
     }
 
-    @PutMapping("/status/{id}")
+    @PatchMapping("/status/{id}")
     public ResponseEntity<UtilisateurDto> changeStatus(@PathVariable Long id) {
         return new ResponseEntity<>(utilisateurService.changeStatus(id), HttpStatus.OK);
     }
