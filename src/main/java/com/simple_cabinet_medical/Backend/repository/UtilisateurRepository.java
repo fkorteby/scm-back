@@ -5,7 +5,9 @@ import com.simple_cabinet_medical.Backend.model.EROLE;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.rest.core.annotation.RepositoryRestResource;
 import org.springframework.data.rest.core.annotation.RestResource;
@@ -20,6 +22,17 @@ import java.util.Optional;
 public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {
 
     Optional<Utilisateur> findByNomUtilisateur(String nomUtilisateur);
+
+    /**
+     * Met à jour uniquement le mot de passe. Évite un save()/merge de l'entité
+     * détachée (principal JWT) qui parcourt tout le graphe Client -> patients
+     * -> consultations et bloque la requête.
+     */
+    @RestResource(exported = false)
+    @Transactional
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Utilisateur u SET u.mdp = :mdp WHERE u.idUtilisateur = :id")
+    int updateMdp(@Param("id") Long id, @Param("mdp") String mdp);
 
     //    @PreAuthorize("hasAnyAuthority('ADMIN','MEDECIN','REMPLACANT','SECRETAIRE')")
     Page<Utilisateur> findByClientIdClient(@Param("clientId") Long clientId, Pageable pageable);

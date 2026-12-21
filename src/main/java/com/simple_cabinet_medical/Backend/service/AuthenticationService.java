@@ -2,6 +2,7 @@ package com.simple_cabinet_medical.Backend.service;
 
 import com.simple_cabinet_medical.Backend.dto.UtilisateurDto;
 import com.simple_cabinet_medical.Backend.Mapper.Utilisateur.UtilisateurMapper;
+import com.simple_cabinet_medical.Backend.exception.CustomBadRequestException;
 import com.simple_cabinet_medical.Backend.exception.InvalidCredentialsException;
 import com.simple_cabinet_medical.Backend.model.*;
 import com.simple_cabinet_medical.Backend.payload.request.LoginRequest;
@@ -197,16 +198,15 @@ public class AuthenticationService {
     }
 
     public void changePassword(String oldPassword, String newPassword) {
-        if (oldPassword == null || newPassword == null) {
-            throw new IllegalArgumentException("Password cannot be null");
+        if (oldPassword == null || oldPassword.isBlank() || newPassword == null || newPassword.isBlank()) {
+            throw new CustomBadRequestException("Le mot de passe ne peut pas être vide.");
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Utilisateur currentUser = (Utilisateur) authentication.getPrincipal();
         if (!passwordEncoder.matches(oldPassword, currentUser.getPassword())) {
-            throw new IllegalArgumentException("Old password is incorrect");
+            throw new CustomBadRequestException("Le mot de passe actuel est incorrect.");
         }
-        currentUser.setMdp(passwordEncoder.encode(newPassword));
-        utilisateurRepository.save(currentUser);
+        utilisateurRepository.updateMdp(currentUser.getIdUtilisateur(), passwordEncoder.encode(newPassword));
     }
 
     public UtilisateurDto getCurrentUser() {
@@ -247,8 +247,7 @@ public class AuthenticationService {
                         "Utilisateur non trouvé"
                 ));
         String newPassword = utilisateurService.generateRandomPassword(10);
-        utilisateur.setMdp(passwordEncoder.encode(newPassword));
-        utilisateurRepository.save(utilisateur);
+        utilisateurRepository.updateMdp(utilisateur.getIdUtilisateur(), passwordEncoder.encode(newPassword));
         this.emailService.sendPasswordResetEmail(utilisateur.getEmail(), utilisateur, newPassword);
     }
 }
